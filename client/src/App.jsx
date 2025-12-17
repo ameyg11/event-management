@@ -13,6 +13,7 @@ import useAuth from "../src/hooks/useAuth"; // We will create this small hook ne
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
+import Home from "./pages/Home";
 
 // --- COMPONENTS (We will move these to separate files later) ---
 
@@ -55,13 +56,6 @@ const ProtectedRoute = ({ children }) => {
   const { user } = useAuth();
   return user ? children : <Navigate to="/login" />;
 };
-
-// --- PAGES (Placeholders for now) ---
-const Home = () => (
-  <div className="p-4">
-    <h1>Dashboard (Coming Soon)</h1>
-  </div>
-);
 
 // --- MAIN APP ---
 function App() {
