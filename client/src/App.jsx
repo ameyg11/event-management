@@ -14,42 +14,11 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import CreateEvent from "./pages/CreateEvent";
 import Home from "./pages/Home";
+import Dashboard from "./pages/Dashboard";
+import Navbar from "./components/Navbar";
 
 // --- COMPONENTS (We will move these to separate files later) ---
 
-// 1. Navigation Bar
-const Navbar = () => {
-  const { user, logout } = useAuth();
-  return (
-    <nav className="bg-blue-600 p-4 text-white flex justify-between items-center">
-      <Link to="/" className="text-xl font-bold">
-        Mini Events
-      </Link>
-      <div>
-        {user ? (
-          <>
-            <span className="mr-4">Hello, {user.name}</span>
-            <Link to="/create-event" className="mr-4 hover:underline">
-              Create Event
-            </Link>
-            <button onClick={logout} className="bg-red-500 px-3 py-1 rounded">
-              Logout
-            </button>
-          </>
-        ) : (
-          <>
-            <Link to="/login" className="mr-4 hover:underline">
-              Login
-            </Link>
-            <Link to="/register" className="hover:underline">
-              Register
-            </Link>
-          </>
-        )}
-      </div>
-    </nav>
-  );
-};
 
 // 2. Protected Route Wrapper (Redirects if not logged in)
 const ProtectedRoute = ({ children }) => {
@@ -73,6 +42,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <CreateEvent />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
                 </ProtectedRoute>
               }
             />
