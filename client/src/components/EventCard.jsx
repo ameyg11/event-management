@@ -1,98 +1,124 @@
-// client/src/components/EventCard.jsx
-import { format } from 'date-fns'; // We will install this next
-import useAuth from '../hooks/useAuth';
-import api from '../utils/api';
-import { toast } from 'react-toastify';
+import { format } from "date-fns";
+import useAuth from "../hooks/useAuth";
+import api from "../utils/api";
+import { toast } from "react-toastify";
 
 const EventCard = ({ event, refreshEvents }) => {
   const { user } = useAuth();
 
-  // 1. Calculate Spots Left
   const spotsLeft = event.capacity - event.attendees.length;
-  
-  // 2. Check Status
   const isFull = spotsLeft <= 0;
   const hasJoined = user && event.attendees.includes(user._id);
   const isOwner = user && event.organizer._id === user._id;
 
-  // 3. Handle RSVP Click
   const handleRSVP = async () => {
     if (!user) {
       toast.error("Please login to join events");
       return;
     }
-
     try {
       await api.post(`/events/${event._id}/rsvp`);
-      toast.success("RSVP Successful! You are going.");
-      refreshEvents(); // Reload the list to update numbers
+      toast.success("RSVP Successful!");
+      refreshEvents();
     } catch (error) {
       toast.error(error.response?.data?.message || "RSVP Failed");
     }
   };
 
-  return (
-    <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow">
-      {/* Event Image */}
-      <img 
-        src={`http://localhost:5000${event.image}`} 
-        alt={event.title} 
-        className="w-full h-48 object-cover"
-      />
+  const handleDelete = async () => {
+    if (window.confirm("Delete this event?")) {
+      try {
+        await api.delete(`/events/${event._id}`);
+        toast.success("Event Deleted");
+        refreshEvents();
+      } catch (error) {
+        toast.error(error.response?.data?.message || "Delete Failed");
+      }
+    }
+  };
 
-      <div className="p-4">
-        {/* Date Badge */}
-        <div className="text-sm text-blue-600 font-semibold mb-1">
-          {new Date(event.date).toLocaleDateString()} at {new Date(event.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+  return (
+    <div className="group bg-white border border-gray-100 rounded-2xl overflow-hidden transition-all duration-300 hover:border-gray-300">
+      {/* Visual Header */}
+      <div className="relative overflow-hidden aspect-[16/10]">
+        <img
+          src={`http://localhost:5000${event.image}`}
+          alt={event.title}
+          className="w-full h-full object-cover grayscale-[20%] group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105"
+        />
+        <div className="absolute top-4 left-4">
+          <span className="px-3 py-1 bg-white/90 backdrop-blur-md text-[10px] font-bold uppercase tracking-widest text-gray-800 rounded-full shadow-sm">
+            {format(new Date(event.date), "MMM dd")}
+          </span>
+        </div>
+      </div>
+
+      <div className="p-6">
+        {/* Metadata */}
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[11px] font-medium text-gray-400 uppercase tracking-wider">
+            {event.location}
+          </span>
+          <span className="text-[11px] font-medium text-gray-400 italic">
+            by {event.organizer.name}
+          </span>
         </div>
 
         {/* Title */}
-        <h3 className="text-xl font-bold mb-2 truncate">{event.title}</h3>
+        <h3 className="text-xl font-bold text-gray-900 mb-4 leading-tight group-hover:text-blue-600 transition-colors">
+          {event.title}
+        </h3>
 
-        {/* Location & Organizer */}
-        <p className="text-gray-600 text-sm mb-2">📍 {event.location}</p>
-        <p className="text-gray-500 text-xs mb-4">By: {event.organizer.name}</p>
-
-        {/* Capacity Bar */}
-        <div className="mb-4">
-          <div className="flex justify-between text-xs mb-1">
-            <span>Capacity</span>
-            <span className={isFull ? "text-red-500 font-bold" : "text-green-600"}>
-              {isFull ? "Event Full" : `${spotsLeft} spots left`}
+        {/* Minimalist Capacity Bar */}
+        <div className="mb-8">
+          <div className="flex justify-between items-baseline mb-2">
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">Availability</span>
+            <span className={`text-[11px] font-semibold ${isFull ? 'text-red-400' : 'text-gray-900'}`}>
+              {isFull ? "Fully Booked" : `${spotsLeft} spots remaining`}
             </span>
           </div>
-          <div className="w-full bg-gray-200 rounded-full h-2">
-            <div 
-              className={`h-2 rounded-full ${isFull ? 'bg-red-500' : 'bg-green-500'}`} 
+          <div className="w-full bg-gray-100 h-[3px] rounded-full overflow-hidden">
+            <div
+              className={`h-full transition-all duration-1000 ${isFull ? "bg-red-400" : "bg-black"}`}
               style={{ width: `${(event.attendees.length / event.capacity) * 100}%` }}
-            ></div>
+            />
           </div>
         </div>
 
-        {/* Action Button */}
-        {isOwner ? (
-          <button className="w-full bg-gray-300 text-gray-700 py-2 rounded cursor-not-allowed">
-            Your Event
-          </button>
-        ) : hasJoined ? (
-          <button className="w-full bg-green-100 text-green-700 py-2 rounded border border-green-300 cursor-not-allowed">
-            ✓ You are going
-          </button>
-        ) : isFull ? (
-          <button className="w-full bg-red-100 text-red-700 py-2 rounded cursor-not-allowed">
-            Sold Out
-          </button>
-        ) : (
-          <button 
-            onClick={handleRSVP}
-            className="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition"
-          >
-            RSVP Now
-          </button>
-        )}
+        {/* Contextual Actions */}
+        <div className="flex items-center gap-3">
+          {isOwner ? (
+            <>
+              <div className="flex-1 text-center py-2.5 bg-gray-50 border border-gray-200 text-gray-500 text-xs font-bold rounded-lg uppercase tracking-widest">
+                Owner View
+              </div>
+              <button
+                onClick={handleDelete}
+                className="p-2.5 text-gray-400 hover:text-red-500 hover:bg-red-50 transition-all rounded-lg"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </>
+          ) : hasJoined ? (
+            <div className="w-full text-center py-3 bg-green-50 text-green-600 text-xs font-bold rounded-lg border border-green-100 uppercase tracking-widest">
+              ✓ Attending
+            </div>
+          ) : isFull ? (
+            <div className="w-full text-center py-3 bg-gray-50 text-gray-400 text-xs font-bold rounded-lg uppercase tracking-widest border border-gray-100">
+              Waitlist Only
+            </div>
+          ) : (
+            <button
+              onClick={handleRSVP}
+              className="w-full py-3.5 bg-gray-900 text-white text-xs font-bold rounded-xl hover:bg-black transition-all transform active:scale-[0.98] uppercase tracking-[0.15em]"
+            >
+              Secure Spot
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
-export default EventCard;
+export default EventCard;   

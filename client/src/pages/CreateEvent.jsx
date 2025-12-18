@@ -1,4 +1,3 @@
-// client/src/pages/CreateEvent.jsx
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
@@ -7,8 +6,6 @@ import { toast } from 'react-toastify';
 const CreateEvent = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  
-  // Form State
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -16,142 +13,158 @@ const CreateEvent = () => {
     location: '',
     capacity: '',
   });
-  const [image, setImage] = useState(null); // Separate state for the file
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState(null);
 
-  // Handle Text Inputs
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  // Handle File Input
   const handleFileChange = (e) => {
-    setImage(e.target.files[0]);
+    const file = e.target.files[0];
+    setImage(file);
+    if (file) {
+      setPreview(URL.createObjectURL(file));
+    }
   };
 
-  // Handle Submit
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!image) {
-      toast.error("Please upload an image");
+      toast.error("An image is required to set the mood.");
       return;
     }
 
     setLoading(true);
-
-    // Create FormData object to send text + file
     const data = new FormData();
-    data.append('title', formData.title);
-    data.append('description', formData.description);
-    data.append('date', formData.date);
-    data.append('location', formData.location);
-    data.append('capacity', formData.capacity);
-    data.append('image', image); // 'image' must match backend upload.single('image')
+    Object.keys(formData).forEach(key => data.append(key, formData[key]));
+    data.append('image', image);
 
     try {
       await api.post('/events', data, {
-        headers: {
-          'Content-Type': 'multipart/form-data', // Important for files
-        },
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
-      toast.success("Event Created Successfully!");
-      navigate('/'); // Redirect to Dashboard
+      toast.success("Event Published");
+      navigate('/');
     } catch (error) {
-      toast.error(error.response?.data?.message || "Error creating event");
+      toast.error(error.response?.data?.message || "Publishing Failed");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-2xl mx-auto mt-10 bg-white p-8 rounded-lg shadow-md">
-      <h2 className="text-3xl font-bold mb-6 text-center">Create New Event</h2>
-      
-      <form onSubmit={handleSubmit} encType="multipart/form-data">
-        {/* Title */}
-        <div className="mb-4">
-          <label className="block text-gray-700 font-bold mb-2">Event Title</label>
-          <input
-            type="text"
-            name="title"
-            className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-            onChange={handleChange}
-            required
-          />
-        </div>
+    <div className="min-h-screen bg-[#fafafa] py-20 px-6">
+      <div className="max-w-3xl mx-auto">
+        {/* Header */}
+        <header className="mb-16">
+          <span className="text-[10px] font-bold tracking-[0.4em] uppercase text-gray-400">Creator Studio</span>
+          <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-gray-900 mt-2">
+            Host an <span className="italic font-serif font-light text-gray-500 underline decoration-1 underline-offset-8">Experience</span>.
+          </h1>
+        </header>
 
-        {/* Description */}
-        <div className="mb-4">
-          <label className="block text-gray-700 font-bold mb-2">Description</label>
-          <textarea
-            name="description"
-            className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500 h-24"
-            onChange={handleChange}
-            required
-          ></textarea>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Date */}
-          <div className="mb-4">
-            <label className="block text-gray-700 font-bold mb-2">Date & Time</label>
-            <input
-              type="datetime-local"
-              name="date"
-              className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          {/* Location */}
-          <div className="mb-4">
-            <label className="block text-gray-700 font-bold mb-2">Location</label>
+        <form onSubmit={handleSubmit} className="space-y-12 bg-white p-10 md:p-16 border border-gray-100 rounded-3xl">
+          
+          {/* Title Input */}
+          <div className="group">
+            <label className="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-400 group-focus-within:text-black transition-colors">Event Title</label>
             <input
               type="text"
-              name="location"
-              className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              name="title"
+              placeholder="Give it a name..."
+              className="w-full py-4 bg-transparent border-b border-gray-200 focus:border-black focus:outline-none transition-all text-xl font-medium"
               onChange={handleChange}
               required
             />
           </div>
-        </div>
 
-        {/* Capacity */}
-        <div className="mb-4">
-          <label className="block text-gray-700 font-bold mb-2">Capacity (Max Attendees)</label>
-          <input
-            type="number"
-            name="capacity"
-            min="1"
-            className="w-full px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-            onChange={handleChange}
-            required
-          />
-        </div>
+          {/* Image Upload Area */}
+          <div className="relative">
+            <label className="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-400 mb-4 block">Cover Visual</label>
+            <div className={`relative h-64 w-full rounded-2xl border-2 border-dashed transition-all flex flex-col items-center justify-center overflow-hidden ${preview ? 'border-transparent' : 'border-gray-200 hover:border-gray-400'}`}>
+              {preview ? (
+                <img src={preview} alt="Preview" className="w-full h-full object-cover" />
+              ) : (
+                <div className="text-center">
+                  <p className="text-sm text-gray-400 font-light">Drag image or click to browse</p>
+                </div>
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                className="absolute inset-0 opacity-0 cursor-pointer"
+                onChange={handleFileChange}
+                required={!preview}
+              />
+            </div>
+          </div>
 
-        {/* Image Upload */}
-        <div className="mb-6">
-          <label className="block text-gray-700 font-bold mb-2">Event Image</label>
-          <input
-            type="file"
-            accept="image/*"
-            className="w-full"
-            onChange={handleFileChange}
-            required
-          />
-        </div>
+          {/* Description */}
+          <div className="group">
+            <label className="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-400 group-focus-within:text-black transition-colors">Narrative</label>
+            <textarea
+              name="description"
+              placeholder="Tell the story of this event..."
+              className="w-full py-4 bg-transparent border-b border-gray-200 focus:border-black focus:outline-none transition-all h-32 resize-none font-light leading-relaxed"
+              onChange={handleChange}
+              required
+            ></textarea>
+          </div>
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          disabled={loading}
-          className={`w-full bg-blue-600 text-white py-3 rounded font-bold hover:bg-blue-700 transition ${
-            loading ? 'opacity-50 cursor-not-allowed' : ''
-          }`}
-        >
-          {loading ? 'Creating...' : 'Create Event'}
-        </button>
-      </form>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+            {/* Date */}
+            <div className="group">
+              <label className="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-400 group-focus-within:text-black transition-colors">Moment</label>
+              <input
+                type="datetime-local"
+                name="date"
+                className="w-full py-4 bg-transparent border-b border-gray-200 focus:border-black focus:outline-none transition-all text-sm uppercase tracking-wider"
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            {/* Location */}
+            <div className="group">
+              <label className="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-400 group-focus-within:text-black transition-colors">Location</label>
+              <input
+                type="text"
+                name="location"
+                placeholder="Ex. Delhi, Pune"
+                className="w-full py-4 bg-transparent border-b border-gray-200 focus:border-black focus:outline-none transition-all text-sm font-medium"
+                onChange={handleChange}
+                required
+              />
+            </div>
+          </div>
+
+          {/* Capacity */}
+          <div className="group">
+            <label className="text-[10px] uppercase tracking-[0.2em] font-bold text-gray-400 group-focus-within:text-black transition-colors">Capacity Limit</label>
+            <input
+              type="number"
+              name="capacity"
+              min="1"
+              placeholder="Intended size"
+              className="w-full py-4 bg-transparent border-b border-gray-200 focus:border-black focus:outline-none transition-all text-sm font-medium"
+              onChange={handleChange}
+              required
+            />
+          </div>
+
+          {/* Submit */}
+          <div className="pt-8">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full py-5 bg-black text-white text-[11px] font-bold uppercase tracking-[0.4em] rounded-full hover:bg-zinc-800 transition-all transform active:scale-[0.98] disabled:bg-gray-200"
+            >
+              {loading ? 'Publishing...' : 'Publish Event'}
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 };
